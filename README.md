@@ -46,11 +46,18 @@ After this, `to_be_sorted/` can be deleted.
 | `full_extract/theft_full.csv` | 1,587 rows (Keylogging 1,469 · Data_Exfiltration 118) |
 | `full_extract/normal_full.csv` | 6,934 rows from files 1 + 2 (our copy has 7,192 because it also used files 5, 46–50 and 74) |
 
+### 5. Preprocess
+
+```bash
+pip install -r requirements.txt
+python3 preprocess.py   # ~1 min; writes data/processed/{train,val,test}.parquet + params.json
+```
+
 ### Known differences between the files
 
-- The full files have 35 columns and the 5% files have 46. `N_IN_Conn_P_SrcIP`, `N_IN_Conn_P_DstIP` and `state_number` are missing from the full files and must be recomputed.
-- `pkSeqID` values in the 5% extract were renumbered, so they do not match the full files. Match rows on time + source/destination IP and port instead.
-- The 79 Theft and 477 Normal flows in the 5% extract are also in the full files; remove the overlap when merging.
+- The full files have 35 columns and the 5% files have 46. `state_number` is rebuilt from `state`. `N_IN_Conn_P_SrcIP` / `N_IN_Conn_P_DstIP` are not used: they are counts per fixed 100-row block of the 5% file, i.e. row-order artifacts (as is `seq`, also dropped).
+- `pkSeqID` values in the 5% extract were renumbered and `stime` precision differs, so overlapping rows are matched on IPs, ports and feature values. Missing ports are `-1` in the 5% file and blank in the full files.
+- The 79 Theft and 477 Normal flows in the 5% extract are all in the full extract; `preprocess.py` drops the 5% copies.
 
 ### Citation
 
