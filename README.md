@@ -53,6 +53,15 @@ pip install -r requirements.txt
 python3 preprocess.py   # ~1 min; writes data/processed/{train,val,test}.parquet + params.json
 ```
 
+### 6. Baseline
+
+```bash
+python3 baseline.py           # class-weighted LightGBM, ~2.5 min; writes results/baseline.json
+python3 baseline.py --smote   # same after SMOTE-NC on train (Theft, Normal -> 20k rows); results/baseline_smote.json
+```
+
+Predicts `category`. Uses val for early stopping and reports per-class metrics, Theft recall by subcategory and the Normal false-alarm rate on val and test.
+
 ### Known differences between the files
 
 - The full files have 35 columns and the 5% files have 46. `state_number` is rebuilt from `state`. `N_IN_Conn_P_SrcIP` / `N_IN_Conn_P_DstIP` are not used: they are counts per fixed 100-row block of the 5% file, i.e. row-order artifacts (as is `seq`, also dropped).

@@ -1,0 +1,195 @@
+{
+  "smote": true,
+  "smote_target": {
+    "Theft": 20000,
+    "Normal": 20000
+  },
+  "train_rows": 2607576,
+  "best_iteration": 99,
+  "train_seconds": 64.2,
+  "params": {
+    "objective": "multiclass",
+    "num_class": 5,
+    "metric": "multi_logloss",
+    "learning_rate": 0.1,
+    "num_leaves": 63,
+    "min_data_in_leaf": 20,
+    "feature_fraction": 1.0,
+    "seed": 42,
+    "verbosity": -1
+  },
+  "val": {
+    "theft_recall": 0.8697478991596639,
+    "theft_recall_by_subcategory": {
+      "Data_Exfiltration": 0.7647058823529411,
+      "Keylogging": 0.8778280542986425
+    },
+    "normal_false_alarm_rate": 0.011121408711770158,
+    "macro_f1": 0.7754540915882365,
+    "per_class": {
+      "DDoS": {
+        "precision": 0.9887850078373167,
+        "recall": 0.9856472231248401,
+        "f1-score": 0.9872136221838288,
+        "support": 289282.0
+      },
+      "DoS": {
+        "precision": 0.9833199065495851,
+        "recall": 0.9873327104844875,
+        "f1-score": 0.9853222229173519,
+        "support": 247251.0
+      },
+      "Normal": {
+        "precision": 0.6385397965290245,
+        "recall": 0.9888785912882299,
+        "f1-score": 0.776,
+        "support": 1079.0
+      },
+      "Reconnaissance": {
+        "precision": 0.9964471403812825,
+        "recall": 0.8416776460254721,
+        "f1-score": 0.9125466232838664,
+        "support": 13662.0
+      },
+      "Theft": {
+        "precision": 0.12343470483005367,
+        "recall": 0.8697478991596639,
+        "f1-score": 0.21618798955613577,
+        "support": 238.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "DDoS",
+        "DoS",
+        "Normal",
+        "Reconnaissance",
+        "Theft"
+      ],
+      "rows_true_cols_pred": [
+        [
+          285130,
+          4141,
+          7,
+          4,
+          0
+        ],
+        [
+          3119,
+          244119,
+          6,
+          6,
+          1
+        ],
+        [
+          0,
+          0,
+          1067,
+          7,
+          5
+        ],
+        [
+          114,
+          0,
+          585,
+          11499,
+          1464
+        ],
+        [
+          1,
+          0,
+          6,
+          24,
+          207
+        ]
+      ]
+    }
+  },
+  "test": {
+    "theft_recall": 0.9369747899159664,
+    "theft_recall_by_subcategory": {
+      "Data_Exfiltration": 0.9444444444444444,
+      "Keylogging": 0.9363636363636364
+    },
+    "normal_false_alarm_rate": 0.006487488415199258,
+    "macro_f1": 0.776511964419859,
+    "per_class": {
+      "DDoS": {
+        "precision": 0.98847033545883,
+        "recall": 0.9859760102319471,
+        "f1-score": 0.9872215973003374,
+        "support": 289290.0
+      },
+      "DoS": {
+        "precision": 0.9836941843262614,
+        "recall": 0.9869925012740554,
+        "f1-score": 0.9853405826214939,
+        "support": 247242.0
+      },
+      "Normal": {
+        "precision": 0.6269005847953216,
+        "recall": 0.9935125115848007,
+        "f1-score": 0.7687343133739691,
+        "support": 1079.0
+      },
+      "Reconnaissance": {
+        "precision": 0.9974727668845316,
+        "recall": 0.8377369538168777,
+        "f1-score": 0.9106531943670937,
+        "support": 13663.0
+      },
+      "Theft": {
+        "precision": 0.13148584905660377,
+        "recall": 0.9369747899159664,
+        "f1-score": 0.23061013443640124,
+        "support": 238.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "DDoS",
+        "DoS",
+        "Normal",
+        "Reconnaissance",
+        "Theft"
+      ],
+      "rows_true_cols_pred": [
+        [
+          285233,
+          4045,
+          4,
+          7,
+          1
+        ],
+        [
+          3209,
+          244026,
+          1,
+          5,
+          1
+        ],
+        [
+          0,
+          0,
+          1072,
+          5,
+          2
+        ],
+        [
+          118,
+          0,
+          630,
+          11446,
+          1469
+        ],
+        [
+          0,
+          0,
+          3,
+          12,
+          223
+        ]
+      ]
+    }
+  }
+}
