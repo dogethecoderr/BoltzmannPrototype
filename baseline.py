@@ -20,9 +20,9 @@ from sklearn.utils.class_weight import compute_sample_weight
 DATA = "data/processed/"
 OUT = "results/"
 SEED = 42
-NUMERIC = ["x_stddev", "x_min", "x_mean", "x_max", "x_srate", "x_drate"]
-STATE = "x_state_number"  # categorical: codes 1-11 have no order
-FEATURES = NUMERIC + [STATE]
+# every x_* column preprocess.py writes; these ones are category codes with no order
+CATEGORICAL = ["x_state_number", "x_proto", "x_flgs"]
+FEATURES = None  # set from the parquet columns in load()
 LABEL = "category"
 CLASSES = ["DDoS", "DoS", "Normal", "Reconnaissance", "Theft"]
 # shortcut: a fixed target per rare class, tune it on val once the plain baseline is in
@@ -30,17 +30,20 @@ SMOTE_TARGET = {"Theft": 20_000, "Normal": 20_000}
 
 
 def load(name):
+    global FEATURES
     d = pd.read_parquet(DATA + f"{name}.parquet")
+    FEATURES = FEATURES or [c for c in d.columns if c.startswith("x_")]
+    assert set(CATEGORICAL) <= set(FEATURES), "rerun preprocess.py"
     return d[FEATURES], d[LABEL].map(CLASSES.index).to_numpy(), d.subcategory.to_numpy()
 
 
 def smote(X, y):
     target = {CLASSES.index(c): n for c, n in SMOTE_TARGET.items()}
-    # SMOTE-NC copies the state from a neighbour instead of interpolating a category code
-    sm = SMOTENC(categorical_features=[FEATURES.index(STATE)], sampling_strategy=target,
-                 random_state=SEED)
+    # SMOTE-NC copies categories from a neighbour instead of interpolating their codes
+    sm = SMOTENC(categorical_features=[FEATURES.index(c) for c in CATEGORICAL],
+                 sampling_strategy=target, random_state=SEED)
     Xr, yr = sm.fit_resample(X, y)
-    return Xr.astype({STATE: X[STATE].dtype}), yr
+    return Xr.astype(X.dtypes.to_dict()), yr
 
 
 def report(y, pred, sub):
@@ -88,14 +91,14 @@ def main():
     }
     # balanced weights so each class counts equally in the loss, whatever its size
     train = lgb.Dataset(Xtr, ytr, weight=compute_sample_weight("balanced", ytr),
-                        categorical_feature=[STATE])
-    val = lgb.Dataset(Xva, yva, reference=train, categorical_feature=[STATE])
+                        categorical_feature=CATEGORICAL)
+    val = lgb.Dataset(Xva, yva, reference=train, categorical_feature=CATEGORICAL)
     t1 = time.time()
     model = lgb.train(params, train, num_boost_round=1000, valid_sets=[val],
                       callbacks=[lgb.early_stopping(50), lgb.log_evaluation(100)])
     train_s = time.time() - t1
 
-    results = {"smote": use_smote, "smote_target": SMOTE_TARGET if use_smote else None,
+    results = {"features": FEATURES, "smote": use_smote, "smote_target": SMOTE_TARGET if use_smote else None,
                "train_rows": len(ytr), "best_iteration": model.best_iteration,
                "train_seconds": round(train_s, 1), "params": params}
     for name, X, y, sub in (("val", Xva, yva, sva), ("test", Xte, yte, ste)):

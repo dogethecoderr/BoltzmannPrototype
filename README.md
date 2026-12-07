@@ -64,7 +64,7 @@ Predicts `category`. Uses val for early stopping and reports per-class metrics, 
 
 ### Known differences between the files
 
-- The full files have 35 columns and the 5% files have 46. `state_number` is rebuilt from `state`. `N_IN_Conn_P_SrcIP` / `N_IN_Conn_P_DstIP` are not used: they are counts per fixed 100-row block of the 5% file, i.e. row-order artifacts (as is `seq`, also dropped).
+- The full files have 35 columns and the 5% files have 46. Only per-flow columns found in both are used: `stddev min mean max srate drate pkts bytes dur sum spkts dpkts sbytes dbytes rate`, plus `state`, `proto` and `flgs` as categories. They match on the 556 rows found in both files, apart from small `bytes`/`sbytes`/`dur` differences in 4 rows. The 5%-only aggregate columns (`TnBP*`, `TnP_*`, `AR_P_*`, `Pkts_P_*`) are computed over rows of the 5% file and cannot be rebuilt for full-file rows, so they are dropped. `state_number` is rebuilt from `state`. `N_IN_Conn_P_SrcIP` / `N_IN_Conn_P_DstIP` are not used: they are counts per fixed 100-row block of the 5% file, i.e. row-order artifacts (as is `seq`, also dropped).
 - `pkSeqID` values in the 5% extract were renumbered and `stime` precision differs, so overlapping rows are matched on IPs, ports and feature values. Missing ports are `-1` in the 5% file and blank in the full files.
 - The 79 Theft and 477 Normal flows in the 5% extract are all in the full extract; `preprocess.py` drops the 5% copies.
 

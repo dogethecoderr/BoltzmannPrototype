@@ -22,8 +22,12 @@ SEED = 42
 # UNSW 10-best minus seq, N_IN_Conn_P_SrcIP, N_IN_Conn_P_DstIP: all three encode
 # file/row order rather than traffic behaviour (N_IN_Conn = same-IP count per fixed
 # 100-row block of the 5% file), so they would leak which capture session a row came from.
-NUMERIC = ["stddev", "min", "mean", "max", "srate", "drate"]
-LOG = ["srate", "drate"]  # heavy-tailed (max 1e6 / 5.9e4), log1p before scaling
+NUMERIC = ["stddev", "min", "mean", "max", "srate", "drate",
+           # per-flow counts/sizes present in both files (match on overlapping rows)
+           "pkts", "bytes", "dur", "sum", "spkts", "dpkts", "sbytes", "dbytes", "rate"]
+# heavy-tailed (e.g. bytes max 7e7, rate max 1e6): log1p before scaling
+LOG = ["srate", "drate", "pkts", "bytes", "dur", "sum", "spkts", "dpkts", "sbytes", "dbytes", "rate"]
+CATEG = ["proto", "flgs"]  # text categories; codes are fit on train (see fit_params)
 KEY = ["stime", "saddr", "sport", "daddr", "dport"]
 LABELS = ["category", "subcategory"]
 
@@ -37,7 +41,7 @@ FULL_COLS = ("pkSeqID stime flgs proto saddr sport daddr dport pkts bytes state 
 STATE_NUMBER = {"RST": 1, "CON": 2, "REQ": 3, "INT": 4, "URP": 5, "FIN": 6,
                 "ACC": 7, "NRS": 8, "ECO": 9, "TST": 10, "MAS": 11}
 
-COLS = KEY + ["state"] + NUMERIC + LABELS
+COLS = KEY + ["state"] + CATEG + NUMERIC + LABELS
 STR = {"saddr": str, "sport": str, "daddr": str, "dport": str}
 
 
@@ -71,7 +75,7 @@ def load():
     df = pd.concat([five[~dup], full], ignore_index=True)
     df["state_number"] = df.state.map(STATE_NUMBER)
     assert df.state_number.notna().all(), df.state[df.state_number.isna()].unique()
-    return df[NUMERIC + ["state_number"] + LABELS + ["source"]]
+    return df[NUMERIC + ["state_number"] + CATEG + LABELS + ["source"]]
 
 
 def split(df):
@@ -92,6 +96,7 @@ def fit_params(train):
         # bit = value > train median, computed on raw values
         "threshold": train[NUMERIC].median().to_dict(),
         "states": sorted(train.state_number.unique().tolist()),
+        **{c: sorted(train[c].unique().tolist()) for c in CATEG},
     }
 
 
@@ -102,9 +107,14 @@ def transform(d, p):
     # [-1, 1] to match the GAN decoder's tanh output; val/test may fall slightly outside.
     scaled = (2 * (x - lo) / (hi - lo).replace(0, 1) - 1).add_prefix("x_")
     scaled["x_state_number"] = d.state_number
+    for c in CATEG:  # integer code per category seen in train, -1 if unseen
+        scaled[f"x_{c}"] = pd.Categorical(d[c], categories=p[c]).codes.astype("int16")
     bits = (d[NUMERIC] > pd.Series(p["threshold"])).astype("int8").add_prefix("b_")
     for s in p["states"]:
         bits[f"b_state_{s}"] = (d.state_number == s).astype("int8")
+    for c in CATEG:
+        for i, v in enumerate(p[c]):
+            bits[f"b_{c}_{i}"] = (d[c] == v).astype("int8")
     return pd.concat([scaled, bits, d[LABELS + ["source"]]], axis=1).reset_index(drop=True)
 
 
